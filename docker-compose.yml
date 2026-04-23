@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  # Servicio de Base de Datos
+  db-citas:
+    image: mysql:8.0
+    container_name: eco-mysql-citas
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: admin_clinica
+      MYSQL_DATABASE: db_citas
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data_citas:/var/lib/mysql
+    networks:
+      - ecosalud-network
+
+  # NUEVO: Servicio para tu aplicación Java (Backend)
+  api-clinica:
+    build: .
+    container_name: eco-backend-clinica
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db-citas
+    environment:
+      # IMPORTANTE: Aquí le decimos al Java que busque la DB por el nombre del servicio
+      SPRING_DATASOURCE_URL: jdbc:mysql://db-citas:3306/db_citas?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: admin_clinica
+    networks:
+      - ecosalud-network
+
+networks:
+  ecosalud-network:
+    driver: bridge
+
+volumes:
+  mysql_data_citas:
